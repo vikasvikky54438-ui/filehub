@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Admin Panel</h1>
+
+<form method="POST">
+
+    <input
+        type="text"
+        name="title"
+        placeholder="File Title"
+        required>
+
+    <br><br>
+
+    <textarea
+        name="description"
+        placeholder="Description"
+        rows="4"
+        cols="50"></textarea>
+
+    <br><br>
+
+    <input
+        type="text"
+        name="category"
+        placeholder="Category">
+
+    <br><br>
+
+    <input
+        type="text"
+        name="download_link"
+        placeholder="Download Link">
+
+    <br><br>
+
+    <button type="submit">
+        Add File
+    </button>
+
+</form>
+
+<hr>
+
+<h2>Uploaded Files</h2>
+
+{% for file in files %}
+
+<div class="file-card">
+
+    <h3>{{ file["title"] }}</h3>
+
+    <p>{{ file["description"] }}</p>
+
+    <p>Category: {{ file["category"] }}</p>
+
+    <p>Downloads: {{ file["downloads"] }}</p>
+<p>
+    <a href="/edit/{{ file['id'] }}">
+        Edit File
+    </a>
+</p>
+    
+<p>
+  <a class="delete-btn"
+   href="/delete/{{ file['id'] }}"
+   onclick="return confirm('Delete this file?')">
+    Delete File
+</a>
+</p>
+
+    <p>
+   <a class="download-btn"
+   href="/download/{{ file['id'] }}">
+        Download
+    </a>
+</p>
+
+</div>
+
+<hr>
+
+{% endfor %}
+
+{% endblock %}

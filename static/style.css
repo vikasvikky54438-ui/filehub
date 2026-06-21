@@ -1,0 +1,126 @@
+body {
+    background-color: #121212;
+    color: #ffffff;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+.navbar {
+    background: #1e1e1e;
+    padding: 15px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo a {
+    color: #4da3ff;
+    text-decoration: none;
+    font-size: 24px;
+    font-weight: bold;
+}
+
+.nav-links a {
+    color: white;
+    text-decoration: none;
+    margin-left: 15px;
+}
+
+.nav-links a:hover {
+    color: #4da3ff;
+}
+
+.container {
+    width: 90%;
+    max-width: 1000px;
+    margin: 30px auto;
+}
+
+.flash {
+    background: #2d7d46;
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+
+form {
+    background: #1e1e1e;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 25px;
+}
+
+input,
+textarea,
+select {
+    width: 100%;
+    padding: 12px;
+    margin-top: 8px;
+    margin-bottom: 15px;
+    border: none;
+    border-radius: 6px;
+    background: #2c2c2c;
+    color: white;
+    box-sizing: border-box;
+}
+
+button {
+    background: #4da3ff;
+    color: white;
+    border: none;
+    padding: 12px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.file-card {
+    background: #1e1e1e;
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+}
+
+.file-card h3 {
+    margin-top: 0;
+}
+
+.download-btn {
+    display: inline-block;
+    background: #28a745;
+    color: white;
+    text-decoration: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    margin-top: 10px;
+}
+
+.download-btn:hover {
+    opacity: 0.9;
+}
+
+hr {
+    border: 1px solid #2c2c2c;
+}
+
+h1,
+h2,
+h3 {
+    color: #4da3ff;
+}
+.delete-btn {
+    display: inline-block;
+    background: #d9534f;
+    color: white;
+    text-decoration: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+}
+
+.delete-btn:hover {
+    opacity: 0.9;
+}
