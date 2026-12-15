@@ -1,0 +1,5 @@
+uploads/
+.secret_key
+database.db
+__pycache__/
+*.pyc
