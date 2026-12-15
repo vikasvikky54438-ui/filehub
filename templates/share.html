@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ f.title }}{% endblock %}
+{% block content %}
+{% if state == 'expired' %}
+  <section class="panel narrow">
+    <h1>This link has expired</h1>
+    <p class="muted">Ask the sender to share the file again.</p>
+  </section>
+
+{% elif state == 'locked' %}
+  <section class="panel narrow">
+    <h1>{{ f.title }}</h1>
+    <p class="muted">This file is protected. Enter the password to continue.</p>
+    <form method="post" class="stackf">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <input type="password" name="password" placeholder="Password" required autofocus aria-label="Password">
+      <button class="btn primary">Unlock file</button>
+    </form>
+  </section>
+
+{% else %}
+  <header class="page-head">
+    <div>
+      <h1>{{ f.title }}</h1>
+      {% if owner and f.stored_name %}<p class="muted"><a class="link" href="{{ url_for('my_files') }}">Back to My files</a></p>{% endif %}
+    </div>
+    <a class="btn primary" href="{{ dl_url }}">Download</a>
+  </header>
+
+  <section class="share-grid">
+    <div class="panel preview">
+      {% if pkind == 'image' %}<img src="{{ raw_url }}" alt="{{ f.title }}">
+      {% elif pkind == 'video' %}<video src="{{ raw_url }}" controls preload="metadata"></video>
+      {% elif pkind == 'audio' %}<audio src="{{ raw_url }}" controls></audio>
+      {% elif pkind == 'pdf' %}<iframe src="{{ raw_url }}" title="{{ f.title }}"></iframe>
+      {% else %}
+        <div class="thumb big k-{{ f | kindcls }}"><span class="ext">{{ f | extlabel }}</span></div>
+        <p class="muted small">No preview for this file type.</p>
+      {% endif %}
+    </div>
+
+    <aside class="panel">
+      <h2>File information</h2>
+      <dl class="facts">
+        <div><dt>Type</dt><dd>{{ ext | upper if ext else 'Link' }}</dd></div>
+        <div><dt>Size</dt><dd>{{ (f.size | filesize) if f.stored_name else 'External link' }}</dd></div>
+        <div><dt>Added</dt><dd>{{ f.created_at | when }}</dd></div>
+        <div><dt>Downloads</dt><dd>{{ f.downloads or 0 }}</dd></div>
+        {% if f.expires_at %}<div><dt>Link expires</dt><dd>{{ f.expires_at | when }}</dd></div>{% endif %}
+      </dl>
+
+      {% if f.share_enabled %}
+        <h2>Share</h2>
+        <div class="linkrow">
+          <input readonly id="pubUrl" value="{{ share_url }}" aria-label="Share link">
+          <button type="button" class="btn sm" data-copy-from="pubUrl">Copy link</button>
+        </div>
+        <div class="qrrow">
+          <img class="qr" src="{{ url_for('qr', token=f.share_token) }}" alt="QR code for this file" width="132" height="132">
+          <p class="muted small">Scan to open on a phone.</p>
+        </div>
+      {% elif owner %}
+        <p class="muted">This file is private. Use Share on the My files page to create a link.</p>
+      {% endif %}
+    </aside>
+  </section>
+{% endif %}
+{% endblock %}

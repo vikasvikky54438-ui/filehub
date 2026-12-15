@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Admin</h1>
+    <p class="muted">Usage across all accounts.</p>
+  </div>
+</header>
+
+<section class="tiles four">
+  <div class="panel tile"><span class="big">{{ n_users }}</span><span class="muted">users</span></div>
+  <div class="panel tile"><span class="big">{{ totals.files }}</span><span class="muted">files and links</span></div>
+  <div class="panel tile"><span class="big">{{ totals.storage | filesize }}</span><span class="muted">storage used</span></div>
+  <div class="panel tile"><span class="big">{{ totals.downloads }}</span><span class="muted">downloads</span></div>
+</section>
+
+<section class="cols">
+  <div class="panel">
+    <h2>Most downloaded</h2>
+    {% if top and top[0].downloads %}
+    <ul class="rows">
+      {% for f in top if f.downloads %}
+      <li><span class="ext k-{{ f | kindcls }}">{{ f | extlabel }}</span><span class="grow">{{ f.title }}</span><span class="muted">{{ f.downloads }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">No downloads yet.</p>{% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Recent downloads</h2>
+    {% if recent %}
+    <ul class="rows">
+      {% for r in recent %}
+      <li><span class="grow">{{ r.title }}</span><span class="muted">{{ r.username }}, {{ r.at | when }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">Nothing downloaded yet.</p>{% endif %}
+  </div>
+
+  <div class="panel">
+    <h2>Users</h2>
+    {% if users %}
+    <ul class="rows">
+      {% for u in users %}
+      <li><span class="grow">{{ u.username }}</span><span class="muted">{{ u.n }} file{{ '' if u.n == 1 else 's' }}, {{ u.used | filesize }}</span></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">No accounts yet.</p>{% endif %}
+  </div>
+</section>
+
+<section class="panel">
+  <h2>{{ 'Edit link' if edit else 'Add an external link' }}</h2>
+  <form method="post" action="{{ url_for('admin_save') }}" class="formgrid">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+    <label class="field">Title<input name="title" required value="{{ edit.title if edit else '' }}"></label>
+    <label class="field">Category<input name="category" value="{{ (edit.category or '') if edit else '' }}"></label>
+    <label class="field wide2">Download link<input name="download_link" type="url" required placeholder="https://" value="{{ edit.download_link if edit else '' }}"></label>
+    <label class="field wide2">Description<input name="description" value="{{ (edit.description or '') if edit else '' }}"></label>
+    <div class="wide2">
+      <button class="btn primary">{{ 'Save changes' if edit else 'Add link' }}</button>
+      {% if edit %}<a class="btn" href="{{ url_for('admin') }}">Cancel</a>{% endif %}
+    </div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>All files and links</h2>
+  {% if files %}
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th>Name</th><th>Owner</th><th>Size</th><th>Downloads</th><th>Sharing</th><th></th></tr></thead>
+      <tbody>
+        {% for f in files %}
+        <tr>
+          <td>{{ f.title }}</td>
+          <td>{{ 'Admin link' if f.created_by == '__admin__' else f.created_by }}</td>
+          <td>{{ (f.size | filesize) if f.stored_name else '–' }}</td>
+          <td>{{ f.downloads or 0 }}</td>
+          <td>{{ ('Public' if f.listed else 'Link only') if f.share_enabled else 'Private' }}</td>
+          <td class="acts">
+            {% if not f.stored_name %}<a class="btn sm" href="{{ url_for('admin', edit=f.id) }}">Edit</a>{% endif %}
+            <form method="post" action="{{ url_for('delete_file', fid=f.id) }}" class="inline" onsubmit="return confirm('Delete this permanently?')">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+              <input type="hidden" name="from" value="admin">
+              <button class="btn sm danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="empty">No files yet.</p>{% endif %}
+</section>
+{% endblock %}

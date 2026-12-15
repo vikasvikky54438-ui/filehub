@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>Upload files</h1>
+    <p class="muted">Files up to {{ max_file | filesize }} each. You have {{ (quota - used) | filesize }} of storage left.</p>
+  </div>
+</header>
+
+<section class="dropzone" id="dropzone">
+  <p class="dz-title">Drop files here</p>
+  <p class="muted">You can add several files at once.</p>
+  <button type="button" class="btn primary" id="pick">Choose files</button>
+  <input type="file" id="fileInput" class="vh" multiple tabindex="-1">
+</section>
+
+<div id="queue" class="queue" aria-live="polite"></div>
+<p id="done" hidden><a class="btn" href="{{ url_for('my_files') }}">Go to My files</a></p>
+
+<details class="muted small blocked">
+  <summary>File types that cannot be uploaded</summary>
+  <p>{{ blocked | join(', ') }}</p>
+</details>
+{% endblock %}
