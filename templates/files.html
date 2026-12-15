@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div>
+    <h1>{{ heading }}</h1>
+    <p class="muted">{{ sub }}</p>
+  </div>
+  {% if view == 'mine' %}<a class="btn primary" href="{{ url_for('upload') }}">Upload files</a>{% endif %}
+</header>
+
+<form class="toolbar" method="get">
+  <input type="search" name="search" value="{{ search }}" placeholder="Search by file name" aria-label="Search by file name">
+  <select name="category" aria-label="File type">
+    <option value="">All types</option>
+    {% for c in cats %}<option value="{{ c }}" {{ 'selected' if c == category }}>{{ c | capitalize }}</option>{% endfor %}
+  </select>
+  <button class="btn">Search</button>
+</form>
+
+{% if view == 'mine' and files %}
+<form id="zipform" method="post" action="{{ url_for('zip_files') }}" class="zipbar">
+  <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <label class="check"><input type="checkbox" id="selAll"> Select all</label>
+  <button class="btn" id="zipSel" disabled>Download selected (<span id="selCount">0</span>)</button>
+  <button class="btn" name="all" value="1">Download everything as ZIP</button>
+</form>
+{% endif %}
+
+{% if files %}
+<div class="grid">
+  {% for f in files %}
+  {% set owner_view = f.stored_name and f.created_by == session.user %}
+  <article class="fcard">
+    {% if view == 'mine' %}
+      <input class="sel" type="checkbox" name="ids" value="{{ f.id }}" form="zipform" aria-label="Select {{ f.title }}">
+    {% endif %}
+    {% if session.user %}
+      <button type="button" class="fav {{ 'on' if f.id in favs }}" data-id="{{ f.id }}" aria-label="Favorite" aria-pressed="{{ 'true' if f.id in favs else 'false' }}">★</button>
+    {% endif %}
+
+    <a class="thumb k-{{ f | kindcls }}" href="{{ url_for('file_detail', fid=f.id) if owner_view else url_for('share_page', token=f.share_token) }}">
+      {% if owner_view and f.category == 'image' and f | previewable %}
+        <img src="{{ url_for('preview', fid=f.id) }}" loading="lazy" alt="">
+      {% else %}
+        <span class="ext">{{ f | extlabel }}</span>
+      {% endif %}
+    </a>
+
+    <div class="fbody">
+      <h3 title="{{ f.title }}">{{ f.title }}</h3>
+      <p class="muted small">
+        {% if f.stored_name %}{{ f.size | filesize }}{% else %}External link{% endif %}
+        &ensp;{{ f.created_at | when }}
+      </p>
+      <p class="small">
+        <span class="muted">{{ f.downloads or 0 }} download{{ '' if f.downloads == 1 else 's' }}</span>
+        {% if view == 'mine' %}
+          {% if f.share_enabled %}<span class="chip ok">{{ 'Public' if f.listed else 'Shared' }}</span>{% else %}<span class="chip">Private</span>{% endif %}
+          {% if f.share_password %}<span class="chip">Password</span>{% endif %}
+        {% endif %}
+      </p>
+      <div class="acts">
+        {% if view == 'mine' %}
+          <button type="button" class="btn sm js-share"
+            data-id="{{ f.id }}" data-title="{{ f.title }}"
+            data-url="{{ url_for('share_page', token=f.share_token, _external=True) }}"
+            data-token="{{ f.share_token }}" data-enabled="{{ f.share_enabled }}"
+            data-listed="{{ f.listed }}" data-haspw="{{ 1 if f.share_password else 0 }}"
+            data-expires="{{ (f.expires_at | when) if f.expires_at else '' }}">Share</button>
+          <a class="btn sm" href="{{ url_for('download_file', fid=f.id) }}">Download</a>
+          <form method="post" action="{{ url_for('delete_file', fid=f.id) }}" class="inline" onsubmit="return confirm('Delete this file permanently?')">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="btn sm danger">Delete</button>
+          </form>
+        {% else %}
+          <a class="btn sm" href="{{ url_for('share_page', token=f.share_token) }}">Open</a>
+        {% endif %}
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="panel empty big-empty">
+    {% if search or category %}
+      <p>No files match your search. Try a different name or type.</p>
+    {% elif view == 'mine' %}
+      <p>You have not uploaded anything yet.</p>
+      <a class="btn primary" href="{{ url_for('upload') }}">Upload files</a>
+    {% elif view == 'fav' %}
+      <p>Star a file and it will show up here.</p>
+    {% else %}
+      <p>Nothing is shared publicly yet.</p>
+    {% endif %}
+  </div>
+{% endif %}
+
+{% if view == 'mine' %}
+<dialog id="shareDialog" class="dlg" aria-labelledby="shHead">
+  <form method="post" id="shareForm">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div class="dlg-head">
+      <h2 id="shHead">Share settings</h2>
+      <button type="button" class="link" data-close>Close</button>
+    </div>
+
+    <label class="field">Name
+      <input name="title" id="shTitle" maxlength="120" required>
+    </label>
+    <label class="check"><input type="checkbox" name="enabled" id="shEnabled"> Anyone with the link can open this file</label>
+
+    <div id="shOptions" hidden>
+      <div class="linkrow">
+        <input readonly id="shUrl" aria-label="Share link">
+        <button type="button" class="btn sm" data-copy-from="shUrl">Copy link</button>
+      </div>
+      <div class="qrrow">
+        <img id="shQr" class="qr" alt="QR code for the share link" width="132" height="132">
+        <p class="muted small">Scan to open the link on a phone.</p>
+      </div>
+      <label class="field">Password
+        <input type="password" name="password" placeholder="Leave empty for no password" autocomplete="new-password">
+      </label>
+      <label class="check" id="shClearWrap" hidden><input type="checkbox" name="clear_password"> Remove the current password</label>
+      <label class="field">Link expires
+        <select name="expires">
+          <option value="keep">Keep current setting</option>
+          <option value="never">Never</option>
+          <option value="1">In 1 day</option>
+          <option value="7">In 7 days</option>
+          <option value="30">In 30 days</option>
+        </select>
+      </label>
+      <p class="muted small" id="shExpiry"></p>
+      <label class="check"><input type="checkbox" name="listed" id="shListed"> List this file on the public Explore page</label>
+      <label class="check"><input type="checkbox" name="new_link"> Create a new link (the old link stops working)</label>
+    </div>
+
+    <div class="dlg-foot"><button class="btn primary">Save settings</button></div>
+  </form>
+</dialog>
+{% endif %}
+{% endblock %}
